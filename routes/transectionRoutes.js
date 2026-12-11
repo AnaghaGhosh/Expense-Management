@@ -5,19 +5,20 @@ const {
   editTransection,
   deleteTransection,
 } = require("../controllers/transectionCtrl");
+const { authenticateUser } = require("../middleware/auth");
 
 //router object
 const router = express.Router();
 
 //routes
-//add transection POST MEthod
-router.post("/add-transection", addTransection);
-//Edit transection POST MEthod
-router.post("/edit-transection", editTransection);
-//Delete transection POST MEthod
-router.post("/delete-transection", deleteTransection);
+//add transection POST MEthod (protected - requires x-user-id header)
+router.post("/add-transection", authenticateUser, addTransection);
+//Edit transection POST MEthod (protected - requires x-user-id header)
+router.post("/edit-transection", authenticateUser, editTransection);
+//Delete transection POST MEthod (protected - requires x-user-id header)
+router.post("/delete-transection", authenticateUser, deleteTransection);
 
-//get transections
-router.post("/get-transection", getAllTransection);
+//get transections (protected - requires x-user-id header)
+router.post("/get-transection", authenticateUser, getAllTransection);
 
 module.exports = router;

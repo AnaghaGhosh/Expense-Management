@@ -38,8 +38,8 @@ const HomePage = () => {
       dataIndex: "category",
     },
     {
-      title: "Refrence",
-      dataIndex: "refrence",
+      title: "Reference",
+      dataIndex: "reference",
     },
     {
       title: "Actions",
@@ -64,30 +64,32 @@ const HomePage = () => {
   ];
 
   //getall transactions
+  const getAllTransactions = async (user) => {
+    try {
+      setLoading(true);
+      const res = await axios.post("/transections/get-transection", {
+        frequency,
+        selectedDate,
+        type,
+      }, {
+        headers: { "x-user-id": user._id },
+      });
+      setLoading(false);
+      setAllTransection(res.data);
+    } catch (error) {
+      setLoading(false);
+      console.log(error);
+      message.error("Fetch Issue With Transaction");
+    }
+  };
 
   //useEffect Hook
   useEffect(() => {
-    const getAllTransactions = async () => {
-      try {
-        const user = JSON.parse(localStorage.getItem("user"));
-        setLoading(true);
-        const res = await axios.post("/transections/get-transection", {
-          userid: user._id,
-          frequency,
-          selectedDate,
-          type,
-        });
-        setLoading(false);
-        setAllTransection(res.data);
-        console.log(res.data);
-      } catch (error) {
-        console.log(error);
-        message.error("Fetch Issue With Transaction");
-      }
-    };
-    getAllTransactions();
+    const user = JSON.parse(localStorage.getItem("user"));
+    if (user) {
+      getAllTransactions(user);
+    }
   }, [frequency, selectedDate, type]);
-  // getAllTransactions();
 
   //delete handler
   const handleDelete = async (record) => {
@@ -95,16 +97,18 @@ const HomePage = () => {
       setLoading(true);
       await axios.post("/transections/delete-transection", {
         transacationId: record._id,
+      }, {
+        headers: { "x-user-id": JSON.parse(localStorage.getItem("user"))._id },
       });
       setLoading(false);
       message.success("Transaction Deleted!");
+      getAllTransactions(JSON.parse(localStorage.getItem("user")));
     } catch (error) {
       setLoading(false);
       console.log(error);
       message.error("Unable to delete");
     }
   };
-  // getAllTransactions();
 
   // form handling
   const handleSubmit = async (values) => {
@@ -115,19 +119,23 @@ const HomePage = () => {
         await axios.post("/transections/edit-transection", {
           payload: {
             ...values,
-            userId: user._id,
           },
           transacationId: editable._id,
+        }, {
+          headers: { "x-user-id": user._id },
         });
         setLoading(false);
         message.success("Transaction Updated Successfully");
+        getAllTransactions(user);
       } else {
         await axios.post("/transections/add-transection", {
           ...values,
-          userid: user._id,
+        }, {
+          headers: { "x-user-id": user._id },
         });
         setLoading(false);
         message.success("Transaction Added Successfully");
+        getAllTransactions(user);
       }
       setShowModal(false);
       setEditable(null);
@@ -254,7 +262,7 @@ const HomePage = () => {
           <Form.Item label="Date" name="date">
             <Input type="date" />
           </Form.Item>
-          <Form.Item label="Reference" name="refrence">
+          <Form.Item label="Reference" name="reference">
             <Input type="text" />
           </Form.Item>
           <Form.Item label="Description" name="description">

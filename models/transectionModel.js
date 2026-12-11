@@ -18,7 +18,7 @@ const transectionSchema = new mongoose.Schema(
       type: String,
       required: [true, "cat is required"],
     },
-    refrence: {
+    reference: {
       type: String,
     },
     description: {
