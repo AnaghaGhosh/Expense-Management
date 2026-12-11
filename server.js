@@ -23,6 +23,8 @@ app.use(cors());
 app.use("/api/v1/users", require("./routes/userRoute"));
 //transections routes
 app.use("/api/v1/transections", require("./routes/transectionRoutes"));
+//budget routes
+app.use("/api/v1/budgets", require("./routes/budgetRoutes"));
 //port
 const PORT = 8080 || process.env.PORT;
 
