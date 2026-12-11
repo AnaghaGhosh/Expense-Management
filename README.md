@@ -35,8 +35,8 @@ A full-stack web application designed to help users track and manage their expen
 1. **Clone the repository**:
 
    ```bash
-   git clone https://github.com/AnaghaGhosh/Expense_Management.git
-   cd Expense_Management_System
+   git clone https://github.com/AnaghaGhosh/Expense-Management.git
+   cd Expense-Management
 
 2. **Install backend dependencies**:
    npm install
@@ -82,4 +82,4 @@ Contributions are welcome! Please fork the repository and submit a pull request 
 📄 License
 This project is licensed under the MIT License.
 
-Developed by Anagha 
+Developed by Anagha Ghosh
