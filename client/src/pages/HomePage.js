@@ -6,6 +6,7 @@ import axios from "axios";
 import Spinner from "./../components/Spinner";
 import moment from "moment";
 import Analytics from "../components/Analytics";
+import { downloadCSV, downloadPDF } from "../utils/reportExport";
 const { RangePicker } = DatePicker;
 
 const HomePage = () => {
@@ -145,6 +146,26 @@ const HomePage = () => {
     }
   };
 
+  const handleExportCSV = () => {
+    try {
+      downloadCSV(allTransection);
+      message.success("CSV report downloaded");
+    } catch (error) {
+      console.log(error);
+      message.error("Failed to generate CSV report");
+    }
+  };
+
+  const handleExportPDF = () => {
+    try {
+      downloadPDF(allTransection);
+      message.success("PDF report downloaded");
+    } catch (error) {
+      console.log(error);
+      message.error("Failed to generate PDF report");
+    }
+  };
+
   return (
     <Layout>
       {loading && <Spinner />}
@@ -201,12 +222,28 @@ const HomePage = () => {
             </div>
           </div>
           <div className="p-2 flex items-center justify-end">
-            <button
-              className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded transition-colors"
-              onClick={() => setShowModal(true)}
-            >
-              Add New
-            </button>
+            <div className="flex space-x-2">
+              <button
+                className="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white px-4 py-2 rounded transition-colors"
+                onClick={handleExportCSV}
+                disabled={allTransection.length === 0}
+              >
+                Export CSV
+              </button>
+              <button
+                className="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white px-4 py-2 rounded transition-colors"
+                onClick={handleExportPDF}
+                disabled={allTransection.length === 0}
+              >
+                Export PDF
+              </button>
+              <button
+                className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded transition-colors"
+                onClick={() => setShowModal(true)}
+              >
+                Add New
+              </button>
+            </div>
           </div>
         </div>
       </div>
