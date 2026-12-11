@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
-import { Form, Input, message, Modal, Select, Table, DatePicker } from "antd";
+import React, { useState, useEffect, useMemo } from "react";
+import { Form, Input, InputNumber, message, Modal, Select, Table, DatePicker, Alert } from "antd";
 import { UnorderedListOutlined, AreaChartOutlined, EditOutlined, DeleteOutlined} from "@ant-design/icons";
 import Layout from "./../components/Layout/Layout";
 import axios from "axios";
@@ -7,6 +7,7 @@ import Spinner from "./../components/Spinner";
 import moment from "moment";
 import Analytics from "../components/Analytics";
 import { downloadCSV, downloadPDF } from "../utils/reportExport";
+import { computeAlerts, BUDGET_SCOPES } from "../utils/budgetAlerts";
 const { RangePicker } = DatePicker;
 
 const HomePage = () => {
@@ -18,6 +19,10 @@ const HomePage = () => {
   const [type, setType] = useState("all");
   const [viewData, setViewData] = useState("table");
   const [editable, setEditable] = useState(null);
+  const [budgets, setBudgets] = useState([]);
+  const [monthTransactions, setMonthTransactions] = useState([]);
+  const [showBudgetModal, setShowBudgetModal] = useState(false);
+  const [dismissedAlerts, setDismissedAlerts] = useState({});
 
   //table data
   const columns = [
@@ -89,8 +94,104 @@ const HomePage = () => {
     const user = JSON.parse(localStorage.getItem("user"));
     if (user) {
       getAllTransactions(user);
+      refreshBudgetsAndMonth(user);
     }
   }, [frequency, selectedDate, type]);
+
+  // budgets + alerts data: the user's limits and this calendar month's
+  // expenses (fetched independently of the table's frequency filter so
+  // monthly budget alerts stay accurate)
+  const getBudgets = async (user) => {
+    try {
+      const res = await axios.post(
+        "/budgets/get-budgets",
+        {},
+        { headers: { "x-user-id": user._id } }
+      );
+      setBudgets(res.data.budgets || []);
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
+  const getMonthTransactions = async (user) => {
+    try {
+      const res = await axios.post(
+        "/transections/get-transection",
+        {
+          frequency: "custom",
+          selectedDate: [moment().startOf("month").toDate(), new Date()],
+          type: "expense",
+        },
+        { headers: { "x-user-id": user._id } }
+      );
+      setMonthTransactions(res.data);
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
+  const refreshBudgetsAndMonth = (user) => {
+    getBudgets(user);
+    getMonthTransactions(user);
+  };
+
+  const budgetAlerts = useMemo(
+    () =>
+      computeAlerts(monthTransactions, budgets).filter(
+        (alert) => !dismissedAlerts[alert.scope]
+      ),
+    [monthTransactions, budgets, dismissedAlerts]
+  );
+
+  const budgetFormValues = useMemo(() => {
+    const values = {};
+    budgets.forEach((budget) => {
+      values[budget.category] = budget.amount;
+    });
+    return values;
+  }, [budgets]);
+
+  const alertMessage = (alert) => {
+    const label =
+      alert.scope === "overall"
+        ? "Overall monthly budget"
+        : `${alert.scope.charAt(0).toUpperCase()}${alert.scope.slice(1)} budget`;
+    return `${label}: ${alert.spent} of ${alert.limit} spent this month (${alert.percent}%)`;
+  };
+
+  // budget form handling: non-empty fields upsert a limit, a cleared
+  // field deletes the existing limit
+  const handleBudgetSubmit = async (values) => {
+    const user = JSON.parse(localStorage.getItem("user"));
+    try {
+      setLoading(true);
+      for (const scope of BUDGET_SCOPES) {
+        const value = values[scope];
+        if (value !== undefined && value !== null && value !== "") {
+          await axios.post(
+            "/budgets/set-budget",
+            { category: scope, amount: value },
+            { headers: { "x-user-id": user._id } }
+          );
+        } else if (budgets.some((budget) => budget.category === scope)) {
+          await axios.post(
+            "/budgets/delete-budget",
+            { category: scope },
+            { headers: { "x-user-id": user._id } }
+          );
+        }
+      }
+      setLoading(false);
+      message.success("Budgets updated successfully");
+      getBudgets(user);
+      setShowBudgetModal(false);
+    } catch (error) {
+      setLoading(false);
+      console.log(error);
+      message.error("Failed to update budgets");
+    }
+  };
 
   //delete handler
   const handleDelete = async (record) => {
