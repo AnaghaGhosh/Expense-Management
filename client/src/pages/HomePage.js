@@ -205,6 +205,7 @@ const HomePage = () => {
       setLoading(false);
       message.success("Transaction Deleted!");
       getAllTransactions(JSON.parse(localStorage.getItem("user")));
+      getMonthTransactions(JSON.parse(localStorage.getItem("user")));
     } catch (error) {
       setLoading(false);
       console.log(error);
@@ -229,6 +230,7 @@ const HomePage = () => {
         setLoading(false);
         message.success("Transaction Updated Successfully");
         getAllTransactions(user);
+        getMonthTransactions(user);
       } else {
         await axios.post("/transections/add-transection", {
           ...values,
@@ -238,6 +240,7 @@ const HomePage = () => {
         setLoading(false);
         message.success("Transaction Added Successfully");
         getAllTransactions(user);
+        getMonthTransactions(user);
       }
       setShowModal(false);
       setEditable(null);
@@ -270,6 +273,19 @@ const HomePage = () => {
   return (
     <Layout>
       {loading && <Spinner />}
+      {budgetAlerts.map((alert) => (
+        <Alert
+          key={alert.scope}
+          className="mb-4"
+          type={alert.level === "exceeded" ? "error" : "warning"}
+          showIcon
+          closable
+          message={alertMessage(alert)}
+          onClose={() =>
+            setDismissedAlerts((prev) => ({ ...prev, [alert.scope]: true }))
+          }
+        />
+      ))}
       <div className="bg-slate-200 p-4 rounded-lg shadow-md mb-6 ">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div className="p-2">
@@ -324,6 +340,12 @@ const HomePage = () => {
           </div>
           <div className="p-2 flex items-center justify-end">
             <div className="flex space-x-2">
+              <button
+                className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded transition-colors"
+                onClick={() => setShowBudgetModal(true)}
+              >
+                Budgets
+              </button>
               <button
                 className="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed text-white px-4 py-2 rounded transition-colors"
                 onClick={handleExportCSV}
@@ -412,6 +434,47 @@ const HomePage = () => {
               className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded transition-colors"
             >
               SAVE
+            </button>
+          </div>
+        </Form>
+      </Modal>
+
+      <Modal
+        title="Monthly Budgets"
+        open={showBudgetModal}
+        onCancel={() => setShowBudgetModal(false)}
+        footer={false}
+        className="dark-modal"
+      >
+        <Form
+          layout="vertical"
+          onFinish={handleBudgetSubmit}
+          initialValues={budgetFormValues}
+          className="text-gray-200"
+        >
+          {BUDGET_SCOPES.map((scope) => (
+            <Form.Item
+              key={scope}
+              label={
+                scope === "overall"
+                  ? "Overall monthly limit"
+                  : `${scope.charAt(0).toUpperCase()}${scope.slice(1)} limit`
+              }
+              name={scope}
+            >
+              <InputNumber
+                className="w-full"
+                min={0}
+                placeholder="No limit"
+              />
+            </Form.Item>
+          ))}
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded transition-colors"
+            >
+              SAVE BUDGETS
             </button>
           </div>
         </Form>
